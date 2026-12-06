@@ -1,18 +1,12 @@
-// ============================================================================
-// CONFIGURACIÓN DE ENDPOINTS n8n (PRODUCCIÓN NEUBOX)
-// ============================================================================
-const API_CONFIG = {
-  BASE_URL: "https://tu-instancia-n8n.neubox.net/webhook/budget",
-  API_KEY: "bdg_9f8a7b6c5d4e3f2a1b0c9d8e7f6a5b4c",
-};
-
-const HEADERS = {
-  "Content-Type": "application/json",
-  Authorization: `Bearer ${API_CONFIG.API_KEY}`,
-};
+import {
+  createBudgetTransaction,
+  deleteBudgetTransaction,
+  fetchBudgetData,
+  markBudgetTransactionPaid,
+} from "../services/api.js";
 
 // Catálogo respaldo en caso de que la BD aún esté vacía
-let catalogoConceptosBD = [
+const catalogoConceptosBD = [
   "FLSmidth",
   "Aplazo",
   "Nómina Quincenal",
@@ -26,20 +20,66 @@ let catalogoConceptosBD = [
 ];
 
 let transacciones = [];
+let budgetRoot = null;
 const formatoMoneda = new Intl.NumberFormat("es-MX", {
   style: "currency",
   currency: "MXN",
 });
 
-// ============================================================================
-// INICIALIZACIÓN
-// ============================================================================
-document.addEventListener("DOMContentLoaded", async () => {
-  const budgetLayout = document.getElementById("budgetLayout");
-  const transactionPanel = document.getElementById("transactionPanel");
-  const panelToggle = document.getElementById("toggleLeftPanel");
-  const panelToggleText = document.getElementById("panelToggleText");
-  const panelBackdrop = document.getElementById("panelBackdrop");
+export function mount({ root }) {
+  const view = root.querySelector(".budget-page");
+  if (!view) throw new Error("No se encontró la vista Budget");
+  budgetRoot = view;
+
+  const controller = new AbortController();
+  const { signal } = controller;
+  const statusSelect = view.querySelector("#estatus");
+  const form = view.querySelector("#presupuestoForm");
+  const budgetContent = view.querySelector("#budgetContent");
+
+  setupTransactionPanel(view, signal);
+  cargarConceptosSelect(view);
+
+  statusSelect.addEventListener(
+    "change",
+    (event) => {
+      const tipoSelect = view.querySelector("#tipo");
+      if (event.target.value === "AHORRO") {
+        tipoSelect.value = "Ingreso";
+        tipoSelect.disabled = true;
+        tipoSelect.classList.add("opacity-50", "cursor-not-allowed");
+      } else {
+        tipoSelect.disabled = false;
+        tipoSelect.classList.remove("opacity-50", "cursor-not-allowed");
+      }
+    },
+    { signal },
+  );
+
+  form.addEventListener(
+    "submit",
+    (event) => void guardarTransaccion(event, view),
+    { signal },
+  );
+  budgetContent.addEventListener(
+    "click",
+    (event) => void manejarAccionTabla(event, view),
+    { signal },
+  );
+
+  void sincronizarDesdeBD(view);
+  return () => {
+    controller.abort();
+    if (budgetRoot === view) budgetRoot = null;
+  };
+}
+
+function setupTransactionPanel(view, signal) {
+  const budgetLayout = view.querySelector("#budgetLayout");
+  const transactionPanel = view.querySelector("#transactionPanel");
+  const panelToggle = view.querySelector("#toggleLeftPanel");
+  const panelToggleText = view.querySelector("#panelToggleText");
+  const panelBackdrop = view.querySelector("#panelBackdrop");
   const responsivePanel = window.matchMedia("(max-width: 1279px)");
 
   function setPanelExpanded(isExpanded, restoreFocus = false) {
@@ -77,68 +117,63 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   setPanelExpanded(!responsivePanel.matches);
 
-  panelToggle.addEventListener("click", () => {
-    const isExpanded = panelToggle.getAttribute("aria-expanded") === "true";
-    setPanelExpanded(!isExpanded);
-    if (!isExpanded && responsivePanel.matches) {
-      document.getElementById("nombre").focus();
-    }
-  });
-
-  panelBackdrop.addEventListener("click", () => setPanelExpanded(false, true));
-
-  document.addEventListener("keydown", (event) => {
-    const isDrawerOpen =
-      responsivePanel.matches &&
-      panelToggle.getAttribute("aria-expanded") === "true";
-
-    if (event.key === "Escape" && isDrawerOpen) {
-      setPanelExpanded(false, true);
-      return;
-    }
-
-    if (event.key === "Tab" && isDrawerOpen) {
-      const focusableElements = Array.from(
-        transactionPanel.querySelectorAll(
-          'button:not([disabled]), input:not([disabled]), select:not([disabled]), a[href]',
-        ),
-      );
-      const firstElement = focusableElements[0];
-      const lastElement = focusableElements[focusableElements.length - 1];
-
-      if (event.shiftKey && document.activeElement === firstElement) {
-        event.preventDefault();
-        lastElement.focus();
-      } else if (!event.shiftKey && document.activeElement === lastElement) {
-        event.preventDefault();
-        firstElement.focus();
+  panelToggle.addEventListener(
+    "click",
+    () => {
+      const isExpanded = panelToggle.getAttribute("aria-expanded") === "true";
+      setPanelExpanded(!isExpanded);
+      if (!isExpanded && responsivePanel.matches) {
+        view.querySelector("#nombre").focus();
       }
-    }
-  });
+    },
+    { signal },
+  );
+  panelBackdrop.addEventListener(
+    "click",
+    () => setPanelExpanded(false, true),
+    { signal },
+  );
+  document.addEventListener(
+    "keydown",
+    (event) => {
+      const isDrawerOpen =
+        responsivePanel.matches &&
+        panelToggle.getAttribute("aria-expanded") === "true";
 
-  responsivePanel.addEventListener("change", (event) => {
-    setPanelExpanded(!event.matches);
-  });
+      if (event.key === "Escape" && isDrawerOpen) {
+        setPanelExpanded(false, true);
+        return;
+      }
 
-  cargarConceptosSelect();
-  await sincronizarDesdeBD();
-});
+      if (event.key === "Tab" && isDrawerOpen) {
+        const focusableElements = Array.from(
+          transactionPanel.querySelectorAll(
+            'button:not([disabled]), input:not([disabled]), select:not([disabled]), a[href]',
+          ),
+        );
+        const firstElement = focusableElements[0];
+        const lastElement = focusableElements[focusableElements.length - 1];
 
-// UX: Bloquear Tipo si es Ahorro
-document.getElementById("estatus").addEventListener("change", function (e) {
-  const tipoSelect = document.getElementById("tipo");
-  if (e.target.value === "AHORRO") {
-    tipoSelect.value = "Ingreso";
-    tipoSelect.disabled = true;
-    tipoSelect.classList.add("opacity-50", "cursor-not-allowed");
-  } else {
-    tipoSelect.disabled = false;
-    tipoSelect.classList.remove("opacity-50", "cursor-not-allowed");
-  }
-});
+        if (event.shiftKey && document.activeElement === firstElement) {
+          event.preventDefault();
+          lastElement.focus();
+        } else if (!event.shiftKey && document.activeElement === lastElement) {
+          event.preventDefault();
+          firstElement.focus();
+        }
+      }
+    },
+    { signal },
+  );
+  responsivePanel.addEventListener(
+    "change",
+    (event) => setPanelExpanded(!event.matches),
+    { signal },
+  );
+}
 
-function cargarConceptosSelect() {
-  const select = document.getElementById("nombre");
+function cargarConceptosSelect(view) {
+  const select = view.querySelector("#nombre");
   select.innerHTML =
     '<option value="" disabled selected>Selecciona un concepto...</option>';
   catalogoConceptosBD.forEach((concepto) => {
@@ -149,27 +184,16 @@ function cargarConceptosSelect() {
   });
 }
 
-// ============================================================================
-// COMUNICACIÓN CON n8n -> MySQL (CRUD)
-// ============================================================================
-
-// 1. READ: Obtener transacciones del mes en curso y fechas de nómina
-async function sincronizarDesdeBD() {
+async function sincronizarDesdeBD(view = budgetRoot) {
   const mesActual = new Date().toISOString().slice(0, 7); // Formato YYYY-MM
   try {
-    const res = await fetch(
-      `${API_CONFIG.BASE_URL}/transactions?month=${mesActual}`,
-      {
-        method: "GET",
-        headers: HEADERS,
-      },
-    );
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await fetchBudgetData(mesActual);
+    if (view !== budgetRoot || !view?.isConnected) return;
+    if (!Array.isArray(data.transactions)) {
+      throw new Error("La respuesta de Budget no contiene una lista de transacciones.");
+    }
 
-    const data = await res.json();
-
-    // Mapeo de filas de MySQL a la estructura del frontend
-    transacciones = (data.transactions || []).map((row) => ({
+    transacciones = data.transactions.map((row) => ({
       id: Number(row.id),
       nombre: row.nombre,
       estatus: row.estatus,
@@ -183,121 +207,114 @@ async function sincronizarDesdeBD() {
       assigned_period: row.assigned_period || "",
     }));
 
-    // Si n8n devuelve las fechas de nómina de payroll_dates, poblamos el selector
-    if (data.payroll_dates && data.payroll_dates.length > 0) {
-      const periodSelect = document.getElementById("assigned_period");
-      if (periodSelect) {
-        periodSelect.innerHTML =
-          data.payroll_dates
-            .map(
-              (p) =>
-                `<option value="${p.label} (${p.pay_date.split("T")[0]})">${p.label} - ${p.pay_date.split("T")[0]}</option>`,
-            )
-            .join("") +
-          '<option value="Ingreso Extra">Ingreso Extra / Libre</option>';
-      }
+    if (Array.isArray(data.payroll_dates) && data.payroll_dates.length > 0) {
+      const periodSelect = view.querySelector("#assigned_period");
+      periodSelect.replaceChildren();
+      data.payroll_dates.forEach((period) => {
+        const payDate = period.pay_date.split("T")[0];
+        const option = document.createElement("option");
+        option.value = `${period.label} (${payDate})`;
+        option.textContent = `${period.label} - ${payDate}`;
+        periodSelect.appendChild(option);
+      });
+
+      const extraOption = document.createElement("option");
+      extraOption.value = "Ingreso Extra";
+      extraOption.textContent = "Ingreso Extra / Libre";
+      periodSelect.appendChild(extraOption);
     }
 
+    reportBudgetError(view, "");
     renderizarTabla();
   } catch (err) {
+    if (view !== budgetRoot || !view?.isConnected) return;
     console.error("Error sincronizando con n8n:", err);
+    reportBudgetError(
+      view,
+      `No se pudieron cargar las transacciones: ${err.message}`,
+    );
     renderizarTabla();
   }
 }
 
-// 2. CREATE: Insertar nueva transacción
-document
-  .getElementById("presupuestoForm")
-  .addEventListener("submit", async function (e) {
-    e.preventDefault();
+async function guardarTransaccion(event, view) {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const button = form.querySelector('button[type="submit"]');
+  const originalText = button.textContent;
+  button.disabled = true;
+  button.textContent = "Guardando...";
 
-    const btnSubmit = this.querySelector('button[type="submit"]');
-    const textoOriginal = btnSubmit.textContent;
-    btnSubmit.disabled = true;
-    btnSubmit.textContent = "Guardando...";
+  const status = view.querySelector("#estatus").value;
+  const period = view.querySelector("#assigned_period");
+  const payload = {
+    nombre: view.querySelector("#nombre").value,
+    estatus: status,
+    fecha_de_pago: view.querySelector("#fecha_de_pago").value,
+    monto_mensual: Number.parseFloat(view.querySelector("#monto_mensual").value),
+    tipo: status === "AHORRO" ? "Ingreso" : view.querySelector("#tipo").value,
+    assigned_period: period ? period.value : null,
+  };
 
-    const montoMensual = parseFloat(
-      document.getElementById("monto_mensual").value,
-    );
-    const estatusVal = document.getElementById("estatus").value;
-    const tipo =
-      estatusVal === "AHORRO"
-        ? "Ingreso"
-        : document.getElementById("tipo").value;
-    const periodEl = document.getElementById("assigned_period");
+  try {
+    await createBudgetTransaction(payload);
+    await sincronizarDesdeBD(view);
+    form.reset();
+    const tipoSelect = view.querySelector("#tipo");
+    tipoSelect.disabled = false;
+    tipoSelect.classList.remove("opacity-50", "cursor-not-allowed");
+  } catch (err) {
+    reportBudgetError(view, `No se pudo guardar la transacción: ${err.message}`);
+    console.error(err);
+  } finally {
+    button.disabled = false;
+    button.textContent = originalText;
+  }
+}
 
-    const payload = {
-      nombre: document.getElementById("nombre").value,
-      estatus: estatusVal,
-      fecha_de_pago: document.getElementById("fecha_de_pago").value,
-      monto_mensual: montoMensual,
-      tipo: tipo,
-      assigned_period: periodEl ? periodEl.value : null,
-    };
+async function manejarAccionTabla(event, view) {
+  const button = event.target.closest("[data-transaction-action]");
+  if (!button) return;
 
-    try {
-      const res = await fetch(`${API_CONFIG.BASE_URL}/transactions`, {
-        method: "POST",
-        headers: HEADERS,
-        body: JSON.stringify(payload),
-      });
-      if (!res.ok) throw new Error("Error al guardar en MySQL");
-
-      await sincronizarDesdeBD();
-
-      this.reset();
-      const tipoSelect = document.getElementById("tipo");
-      tipoSelect.disabled = false;
-      tipoSelect.classList.remove("opacity-50", "cursor-not-allowed");
-    } catch (err) {
-      alert(
-        "No se pudo guardar en la base de datos. Revisa la conexión con n8n.",
-      );
-      console.error(err);
-    } finally {
-      btnSubmit.disabled = false;
-      btnSubmit.textContent = textoOriginal;
+  const transactionId = Number(button.dataset.transactionId);
+  try {
+    if (button.dataset.transactionAction === "mark-paid") {
+      await markBudgetTransactionPaid(transactionId);
+    } else if (
+      button.dataset.transactionAction === "delete" &&
+      window.confirm("¿Eliminar este movimiento de la base de datos?")
+    ) {
+      await deleteBudgetTransaction(transactionId);
+    } else {
+      return;
     }
-  });
 
-// 3. UPDATE: Marcar un gasto PENDIENTE como PAGADO con 1 clic
-window.marcarComoPagado = async function (id) {
-  try {
-    const res = await fetch(`${API_CONFIG.BASE_URL}/transactions/pay`, {
-      method: "PATCH",
-      headers: HEADERS,
-      body: JSON.stringify({ id, estatus: "PAGADO" }),
-    });
-    if (!res.ok) throw new Error("Error al actualizar estatus");
-    await sincronizarDesdeBD();
+    await sincronizarDesdeBD(view);
   } catch (err) {
-    console.error("Error marcando como pagado:", err);
+    reportBudgetError(view, `No se pudo actualizar la transacción: ${err.message}`);
+    console.error(err);
   }
-};
+}
 
-// 4. DELETE: Eliminar registro
-window.quitarTransaccion = async function (id) {
-  if (!confirm("¿Eliminar este movimiento de la base de datos?")) return;
-  try {
-    const res = await fetch(`${API_CONFIG.BASE_URL}/transactions?id=${id}`, {
-      method: "DELETE",
-      headers: HEADERS,
-    });
-    if (!res.ok) throw new Error("Error al eliminar");
-    await sincronizarDesdeBD();
-  } catch (err) {
-    console.error("Error eliminando registro:", err);
-  }
-};
+function reportBudgetError(view, message) {
+  const errorMessage = view.querySelector("#budgetError");
+  errorMessage.textContent = message;
+  errorMessage.hidden = !message;
+}
+
+function getBudgetElement(id) {
+  return budgetRoot.querySelector(`#${id}`);
+}
 
 // ============================================================================
 // RENDERIZADO DE TABLAS Y CÁLCULOS DE FLUJO NETO
 // ============================================================================
 function renderizarTabla() {
-  const tbody = document.getElementById("tablaBody");
-  const tfoot = document.getElementById("tablaFooter");
-  const tbodyAh = document.getElementById("tablaAhorroBody");
-  const tfootAh = document.getElementById("tablaAhorroFooter");
+  if (!budgetRoot?.isConnected) return;
+  const tbody = getBudgetElement("tablaBody");
+  const tfoot = getBudgetElement("tablaFooter");
+  const tbodyAh = getBudgetElement("tablaAhorroBody");
+  const tfootAh = getBudgetElement("tablaAhorroFooter");
   renderizarResumenPagos();
   renderizarCalendario();
 
@@ -347,13 +364,13 @@ function renderizarTabla() {
     // Botón check rápido si está PENDIENTE
     const btnPagar =
       item.estatus === "PENDIENTE"
-        ? `<button onclick="marcarComoPagado(${item.id})" class="text-slate-400 hover:text-emerald-400 transition-colors p-1" title="Marcar como Pagado">
+        ? `<button data-transaction-action="mark-paid" data-transaction-id="${item.id}" class="text-slate-400 hover:text-emerald-400 transition-colors p-1" title="Marcar como Pagado" aria-label="Marcar ${item.nombre} como pagado">
                  <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
                </button>`
         : "";
 
     const btnQuitar = `
-            <button onclick="quitarTransaccion(${item.id})" class="text-slate-500 hover:text-red-400 transition-colors p-1" title="Eliminar">
+            <button data-transaction-action="delete" data-transaction-id="${item.id}" class="text-slate-500 hover:text-red-400 transition-colors p-1" title="Eliminar" aria-label="Eliminar ${item.nombre}">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
             </button>`;
 
@@ -393,24 +410,24 @@ function renderizarTabla() {
     tfoot.classList.add("hidden");
   } else {
     tfoot.classList.remove("hidden");
-    document.getElementById("totalMensual").textContent =
+    getBudgetElement("totalMensual").textContent =
       formatoMoneda.format(sumMensual);
-    document.getElementById("totalMensual").className =
+    getBudgetElement("totalMensual").className =
       `px-4 py-4 text-right font-mono text-sm ${sumMensual >= 0 ? "text-emerald-400" : "text-red-400"}`;
 
-    document.getElementById("totalQuincenal").textContent =
+    getBudgetElement("totalQuincenal").textContent =
       formatoMoneda.format(sumQuincenal);
-    document.getElementById("totalQuincenal").className =
+    getBudgetElement("totalQuincenal").className =
       `px-4 py-4 text-right font-mono text-sm ${sumQuincenal >= 0 ? "text-emerald-400" : "text-red-400"}`;
 
-    document.getElementById("totalSemanal").textContent =
+    getBudgetElement("totalSemanal").textContent =
       formatoMoneda.format(sumSemanal);
-    document.getElementById("totalSemanal").className =
+    getBudgetElement("totalSemanal").className =
       `px-4 py-4 text-right font-mono text-sm ${sumSemanal >= 0 ? "text-emerald-400" : "text-red-400"}`;
 
-    document.getElementById("totalRestante").textContent =
+    getBudgetElement("totalRestante").textContent =
       formatoMoneda.format(sumRestante);
-    document.getElementById("totalRestante").className =
+    getBudgetElement("totalRestante").className =
       `px-4 py-4 text-right font-mono text-sm ${sumRestante >= 0 ? "text-emerald-400" : "text-red-400"}`;
   }
 
@@ -419,23 +436,23 @@ function renderizarTabla() {
     tfootAh.classList.add("hidden");
   } else {
     tfootAh.classList.remove("hidden");
-    document.getElementById("totalAhMensual").textContent =
+    getBudgetElement("totalAhMensual").textContent =
       formatoMoneda.format(sumAhMensual);
-    document.getElementById("totalAhQuincenal").textContent =
+    getBudgetElement("totalAhQuincenal").textContent =
       formatoMoneda.format(sumAhQuincenal);
-    document.getElementById("totalAhSemanal").textContent =
+    getBudgetElement("totalAhSemanal").textContent =
       formatoMoneda.format(sumAhSemanal);
-    document.getElementById("totalAhRestante").textContent =
+    getBudgetElement("totalAhRestante").textContent =
       formatoMoneda.format(sumAhRestante);
   }
 }
 
 function renderizarResumenPagos() {
-  const proximosLista = document.getElementById("proximosPagosLista");
-  const proximosTotal = document.getElementById("proximosPagosTotal");
-  const quincenaLista = document.getElementById("pagosQuincenaLista");
-  const quincenaTotal = document.getElementById("pagosQuincenaTotal");
-  const quincenaPeriodo = document.getElementById("pagosQuincenaPeriodo");
+  const proximosLista = getBudgetElement("proximosPagosLista");
+  const proximosTotal = getBudgetElement("proximosPagosTotal");
+  const quincenaLista = getBudgetElement("pagosQuincenaLista");
+  const quincenaTotal = getBudgetElement("pagosQuincenaTotal");
+  const quincenaPeriodo = getBudgetElement("pagosQuincenaPeriodo");
   if (
     !proximosLista ||
     !proximosTotal ||
@@ -539,8 +556,8 @@ function renderizarResumenPagos() {
 }
 
 function renderizarCalendario() {
-  const grid = document.getElementById("calendarioGrid");
-  const titulo = document.getElementById("calMesTitulo");
+  const grid = getBudgetElement("calendarioGrid");
+  const titulo = getBudgetElement("calMesTitulo");
   if (!grid || !titulo) return;
 
   const hoy = new Date();

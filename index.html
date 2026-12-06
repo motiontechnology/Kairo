@@ -6,262 +6,62 @@
     <meta name="theme-color" content="#020617">
     <title>Kairo</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="css/kairo.css">
-    <link rel="stylesheet" href="css/budget.css">
+    <link rel="stylesheet" href="assets/css/main.css">
+    <link rel="stylesheet" href="assets/css/components.css">
 </head>
-<body class="bg-slate-950 font-sans text-slate-200">
-    <header class="brand-bar">
-        <a class="brand-lockup" href="#modulo-1" aria-label="Kairo, ir al primer módulo">
-            <img class="brand-icon" src="images/logo.png" alt="">
-            <span>
-                <span class="brand-name">Kairo<span class="text-cyan-400">.</span></span>
-            </span>
-        </a>
-        <span class="brand-version">MÓDULOS</span>
-    </header>
+<body>
+    <div class="app-shell">
+        <aside id="appSidebar" class="app-sidebar" aria-label="Navegación principal">
+            <div class="sidebar-brand">
+                <img src="assets/img/logo.png" alt="">
+                <span class="sidebar-brand-name">Kairo<span>.</span></span>
+                <button id="closeSidebar" class="sidebar-mobile-close" type="button" aria-label="Cerrar navegación">
+                    <span aria-hidden="true">×</span>
+                </button>
+            </div>
 
-    <main>
-        <div id="moduleCarousel" class="carousel-track" aria-label="Carrusel de módulos Kairo" tabindex="0">
-            <section id="modulo-1" class="module-slide slide-notes" aria-labelledby="title-notes" aria-hidden="false">
-                <h1 id="title-notes" class="module-title">Notas &amp; Conocimiento</h1>
-            </section>
+            <button id="collapseSidebar" class="sidebar-collapse" type="button" aria-label="Plegar navegación" aria-pressed="false">
+                <span aria-hidden="true">«</span>
+            </button>
 
-            <section id="modulo-2" class="module-slide slide-budget" aria-labelledby="title-budget" aria-hidden="true" inert>
-                <div class="budget-module-content">
-                    <div class="max-w-[1400px] mx-auto mb-6">
-                        <h2 id="title-budget" class="text-2xl font-extrabold text-white tracking-wide">BUDGET &amp; FINANZAS</h2>
-                    </div>
+            <nav class="sidebar-navigation">
+                <a href="#/dashboard" data-route="dashboard" aria-label="Dashboard" title="Dashboard" aria-current="page">
+                    <span class="nav-icon" aria-hidden="true">D</span><span class="nav-label">Dashboard</span>
+                </a>
+                <a href="#/budget" data-route="budget" aria-label="Budget y Finanzas" title="Budget y Finanzas">
+                    <span class="nav-icon" aria-hidden="true">B</span><span class="nav-label">Budget y Finanzas</span>
+                </a>
+                <a href="#/coderfy" data-route="coderfy" aria-label="Coderfy para Docencia" title="Coderfy para Docencia">
+                    <span class="nav-icon" aria-hidden="true">C</span><span class="nav-label">Coderfy para Docencia</span>
+                </a>
+                <a href="#/news" data-route="news" aria-label="Noticias y Correos" title="Noticias y Correos">
+                    <span class="nav-icon" aria-hidden="true">N</span><span class="nav-label">Noticias y Correos</span>
+                </a>
+                <a href="#/learning" data-route="learning" aria-label="Aprendizaje y Roadmap" title="Aprendizaje y Roadmap">
+                    <span class="nav-icon" aria-hidden="true">A</span><span class="nav-label">Aprendizaje y Roadmap</span>
+                </a>
+                <a href="#/trading" data-route="trading" aria-label="Trading: ByBit y Oro" title="Trading: ByBit y Oro">
+                    <span class="nav-icon" aria-hidden="true">T</span><span class="nav-label">Trading: ByBit y Oro</span>
+                </a>
+            </nav>
+        </aside>
 
-                    <div id="budgetLayout" class="budget-layout max-w-[1400px] mx-auto grid grid-cols-1 xl:grid-cols-4 gap-6">
-                        <div id="transactionPanel" aria-labelledby="panelTitle" class="xl:col-span-1 bg-slate-900 border border-slate-800 rounded-xl shadow-[0_0_40px_rgba(37,99,235,0.1)] p-6 h-fit sticky top-24">
-                            <div class="budget-panel-header mb-4 flex items-center justify-between gap-2">
-                                <h3 id="panelTitle" class="text-xl font-extrabold text-blue-500 tracking-wide uppercase">Nueva Transacción</h3>
-                                <button id="toggleLeftPanel" type="button" aria-expanded="true" aria-controls="budgetPanelContent"
-                                    aria-label="Contraer panel de registro"
-                                    class="flex shrink-0 items-center justify-center gap-1 rounded-lg p-1 text-blue-500 transition-colors hover:text-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-slate-900">
-                                    <svg class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                                        <path fill-rule="evenodd"
-                                            d="M7.21 14.77a.75.75 0 0 1 .02-1.06L10.94 10 7.23 6.29a.75.75 0 1 1 1.06-1.06l4.24 4.24a.75.75 0 0 1 0 1.06l-4.24 4.24a.75.75 0 0 1-1.08 0Z"
-                                            clip-rule="evenodd" />
-                                    </svg>
-                                    <span id="panelToggleText" class="whitespace-nowrap text-xs font-semibold">Contraer</span>
-                                </button>
-                            </div>
+        <button id="sidebarBackdrop" type="button" aria-label="Cerrar navegación" tabindex="-1" hidden></button>
 
-                            <div id="budgetPanelContent">
-                                <form id="presupuestoForm" class="space-y-4">
-                                <div>
-                                    <label for="nombre" class="block text-xs font-semibold text-slate-400 uppercase mb-1">Concepto</label>
-                                    <select id="nombre" required class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 focus:border-blue-500 focus:outline-none text-white">
-                                    </select>
-                                </div>
+        <div class="app-main">
+            <header class="app-topbar">
+                <button id="openSidebar" class="topbar-menu-button" type="button" aria-label="Abrir navegación" aria-expanded="false" aria-controls="appSidebar">
+                    <span aria-hidden="true">☰</span>
+                </button>
+                <h1 id="pageTitle">Dashboard</h1>
+            </header>
 
-                                <div class="grid grid-cols-2 gap-3">
-                                    <div>
-                                        <label for="estatus" class="block text-xs font-semibold text-slate-400 uppercase mb-1">Estatus</label>
-                                        <select id="estatus" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white focus:border-blue-500 focus:outline-none transition-colors">
-                                            <option value="PENDIENTE">PENDIENTE</option>
-                                            <option value="PAGADO">PAGADO</option>
-                                            <option value="AHORRO">AHORRO</option>
-                                        </select>
-                                    </div>
-                                    <div>
-                                        <label for="fecha_de_pago" class="block text-xs font-semibold text-slate-400 uppercase mb-1">Fecha</label>
-                                        <input type="date" id="fecha_de_pago" required class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white [color-scheme:dark] focus:border-blue-500 focus:outline-none">
-                                    </div>
-                                </div>
-
-                                <div class="grid grid-cols-2 gap-3">
-                                    <div>
-                                        <label for="monto_mensual" class="block text-xs font-semibold text-slate-400 uppercase mb-1">Monto/Mes</label>
-                                        <input type="number" id="monto_mensual" step="0.01" required class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white focus:border-blue-500 focus:outline-none">
-                                    </div>
-                                    <div>
-                                        <label for="tipo" class="block text-xs font-semibold text-slate-400 uppercase mb-1">Tipo</label>
-                                        <select id="tipo" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white focus:border-blue-500 focus:outline-none transition-all">
-                                            <option value="Gasto">Gasto (-)</option>
-                                            <option value="Ingreso">Ingreso (+)</option>
-                                        </select>
-                                    </div>
-                                </div>
-                                <div>
-                                    <label for="assigned_period" class="block text-xs font-semibold text-slate-400 uppercase mb-1">Asignar a Nómina / Periodo</label>
-                                    <select id="assigned_period" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white focus:border-blue-500 focus:outline-none">
-                                        <option value="Quincena 1">Quincena 1 (Día 15)</option>
-                                        <option value="Quincena 2">Quincena 2 (Día 30)</option>
-                                        <option value="Ingreso Extra">Ingreso Extra / Libre</option>
-                                    </select>
-                                </div>
-
-                                <button type="submit" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-2.5 rounded-lg mt-4 shadow-lg transition-all">
-                                    Agregar (Local)
-                                </button>
-                                </form>
-                            </div>
-                        </div>
-                        <button id="panelBackdrop" type="button" tabindex="-1" aria-label="Cerrar panel de nueva transacción" hidden></button>
-
-                        <div id="budgetContent" class="xl:col-span-3 flex flex-col gap-6">
-                            <section class="grid grid-cols-1 lg:grid-cols-2 gap-6" aria-label="Resumen de pagos">
-                                <div class="bg-slate-900 border border-slate-800 border-t-4 border-t-red-500 rounded-xl p-6 shadow-xl">
-                                    <div class="flex flex-wrap justify-between items-start gap-3 mb-4">
-                                        <div>
-                                            <h3 class="text-xl font-extrabold text-white tracking-wide">PRÓXIMOS PAGOS</h3>
-                                            <p class="text-xs text-slate-400 mt-1">Pendientes por cubrir</p>
-                                        </div>
-                                        <span id="proximosPagosTotal" class="text-lg font-bold font-mono text-red-400">$0.00</span>
-                                    </div>
-                                    <ul id="proximosPagosLista" class="space-y-2" aria-live="polite">
-                                        <li class="text-sm text-slate-500">Cargando pagos...</li>
-                                    </ul>
-                                </div>
-
-                                <div class="bg-slate-900 border border-slate-800 border-t-4 border-t-cyan-500 rounded-xl p-6 shadow-xl">
-                                    <div class="flex flex-wrap justify-between items-start gap-3 mb-4">
-                                        <div>
-                                            <h3 class="text-xl font-extrabold text-white tracking-wide">PAGOS DE ESTA QUINCENA</h3>
-                                            <p id="pagosQuincenaPeriodo" class="text-xs text-slate-400 mt-1"></p>
-                                        </div>
-                                        <span id="pagosQuincenaTotal" class="text-lg font-bold font-mono text-cyan-400">$0.00</span>
-                                    </div>
-                                    <p class="mb-3 text-xs text-slate-500">Pendiente de pago en el periodo</p>
-                                    <ul id="pagosQuincenaLista" class="space-y-2" aria-live="polite">
-                                        <li class="text-sm text-slate-500">Cargando pagos...</li>
-                                    </ul>
-                                </div>
-                            </section>
-
-                            <section class="bg-slate-900 border border-slate-800 rounded-xl p-6 shadow-xl" aria-labelledby="calendarioTitulo">
-                                <div class="flex flex-wrap justify-between items-center gap-4 mb-4">
-                                    <div>
-                                        <h3 id="calendarioTitulo" class="text-2xl font-extrabold text-white tracking-wide">CALENDARIO DE PAGOS</h3>
-                                        <p id="calMesTitulo" class="text-xs text-slate-400 uppercase tracking-wider mt-0.5"></p>
-                                    </div>
-                                    <div class="flex flex-wrap items-center gap-3 text-xs">
-                                        <span class="flex items-center gap-1.5 text-slate-300"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Nómina / Ingreso</span>
-                                        <span class="flex items-center gap-1.5 text-slate-300"><span class="w-2.5 h-2.5 rounded-full bg-red-500"></span> Pago Pendiente</span>
-                                        <span class="flex items-center gap-1.5 text-slate-300"><span class="w-2.5 h-2.5 rounded-full bg-slate-500"></span> Pagado</span>
-                                        <span class="flex items-center gap-1.5 text-slate-300"><span class="w-2.5 h-2.5 rounded-full bg-blue-500"></span> Ahorro</span>
-                                    </div>
-                                </div>
-
-                                <div class="grid grid-cols-7 gap-1 sm:gap-2 text-center text-xs font-bold text-slate-400 uppercase pb-2 border-b border-slate-800">
-                                    <div>Dom</div><div>Lun</div><div>Mar</div><div>Mié</div><div>Jue</div><div>Vie</div><div>Sáb</div>
-                                </div>
-                                <div id="calendarioGrid" class="grid grid-cols-7 gap-1 sm:gap-2 mt-2"></div>
-                            </section>
-
-                            <section class="bg-slate-900 border border-slate-800 rounded-xl p-6 shadow-xl overflow-hidden" aria-labelledby="ingresosTitulo">
-                                <div class="flex justify-between items-center mb-6">
-                                    <h3 id="ingresosTitulo" class="text-2xl font-extrabold text-white tracking-wide">INGRESOS Y EGRESOS</h3>
-                                    <div class="text-sm text-slate-400">Balance Activo</div>
-                                </div>
-                                <div class="overflow-x-auto rounded-lg border border-slate-700">
-                                    <table class="w-full text-left border-collapse whitespace-nowrap">
-                                        <thead>
-                                            <tr class="bg-slate-950 text-slate-400 text-xs uppercase tracking-wider border-b border-slate-700">
-                                                <th class="px-4 py-3 font-semibold">Estatus</th>
-                                                <th class="px-4 py-3 font-semibold">Concepto</th>
-                                                <th class="px-4 py-3 font-semibold">Fecha</th>
-                                                <th class="px-4 py-3 font-semibold text-right"># Mensual</th>
-                                                <th class="px-4 py-3 font-semibold text-right">Σ Quincenal</th>
-                                                <th class="px-4 py-3 font-semibold text-right">Σ Semanal</th>
-                                                <th class="px-4 py-3 font-semibold text-right">Restante</th>
-                                                <th class="px-4 py-3 font-semibold text-center">Balance</th>
-                                                <th class="px-4 py-3 font-semibold text-center">Acciones</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody id="tablaBody" class="text-sm divide-y divide-slate-800/50 bg-slate-900"></tbody>
-                                        <tfoot id="tablaFooter" class="bg-slate-950 font-bold border-t border-slate-700 hidden">
-                                            <tr>
-                                                <td colspan="3" class="px-4 py-4 text-right text-slate-300 uppercase tracking-widest text-xs">Flujo Neto:</td>
-                                                <td id="totalMensual" class="px-4 py-4 text-right font-mono text-sm"></td>
-                                                <td id="totalQuincenal" class="px-4 py-4 text-right font-mono text-sm"></td>
-                                                <td id="totalSemanal" class="px-4 py-4 text-right font-mono text-sm"></td>
-                                                <td id="totalRestante" class="px-4 py-4 text-right font-mono text-sm"></td>
-                                                <td colspan="2"></td>
-                                            </tr>
-                                        </tfoot>
-                                    </table>
-                                </div>
-                            </section>
-
-                            <section class="bg-slate-900 border border-slate-800 border-t-4 border-t-blue-500 rounded-xl p-6 shadow-xl overflow-hidden" aria-labelledby="ahorroTitulo">
-                                <div class="flex justify-between items-center mb-6">
-                                    <h3 id="ahorroTitulo" class="text-2xl font-extrabold text-blue-400 tracking-wide">AHORRO</h3>
-                                    <div class="text-sm text-slate-400">Total Acumulado</div>
-                                </div>
-                                <div class="overflow-x-auto rounded-lg border border-slate-700">
-                                    <table class="w-full text-left border-collapse whitespace-nowrap">
-                                        <thead>
-                                            <tr class="bg-slate-950 text-slate-400 text-xs uppercase tracking-wider border-b border-slate-700">
-                                                <th class="px-4 py-3 font-semibold">Estatus</th>
-                                                <th class="px-4 py-3 font-semibold">Concepto</th>
-                                                <th class="px-4 py-3 font-semibold">Fecha</th>
-                                                <th class="px-4 py-3 font-semibold text-right"># Mensual</th>
-                                                <th class="px-4 py-3 font-semibold text-right">Σ Quincenal</th>
-                                                <th class="px-4 py-3 font-semibold text-right">Σ Semanal</th>
-                                                <th class="px-4 py-3 font-semibold text-right">Restante</th>
-                                                <th class="px-4 py-3 font-semibold text-center">Balance</th>
-                                                <th class="px-4 py-3 font-semibold text-center">Acciones</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody id="tablaAhorroBody" class="text-sm divide-y divide-slate-800/50 bg-slate-900"></tbody>
-                                        <tfoot id="tablaAhorroFooter" class="bg-slate-950 font-bold border-t border-slate-700 hidden">
-                                            <tr>
-                                                <td colspan="3" class="px-4 py-4 text-right text-slate-300 uppercase tracking-widest text-xs">Total Ahorrado:</td>
-                                                <td id="totalAhMensual" class="px-4 py-4 text-right text-blue-400 font-mono text-sm"></td>
-                                                <td id="totalAhQuincenal" class="px-4 py-4 text-right text-blue-400 font-mono text-sm"></td>
-                                                <td id="totalAhSemanal" class="px-4 py-4 text-right text-blue-400 font-mono text-sm"></td>
-                                                <td id="totalAhRestante" class="px-4 py-4 text-right text-blue-400 font-mono text-sm"></td>
-                                                <td colspan="2"></td>
-                                            </tr>
-                                        </tfoot>
-                                    </table>
-                                </div>
-                            </section>
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-            <section id="modulo-3" class="module-slide slide-coderfy" aria-labelledby="title-coderfy" aria-hidden="true" inert>
-                <h2 id="title-coderfy" class="module-title">Coderfy · Docencia</h2>
-            </section>
-
-            <section id="modulo-4" class="module-slide slide-news" aria-labelledby="title-news" aria-hidden="true" inert>
-                <h2 id="title-news" class="module-title">Noticias &amp; Correos</h2>
-            </section>
-
-            <section id="modulo-5" class="module-slide slide-learning" aria-labelledby="title-learning" aria-hidden="true" inert>
-                <h2 id="title-learning" class="module-title">Aprendizaje · Roadmap</h2>
-            </section>
-
-            <section id="modulo-6" class="module-slide slide-trading" aria-labelledby="title-trading" aria-hidden="true" inert>
-                <h2 id="title-trading" class="module-title">Trading · ByBit / Oro</h2>
-            </section>
+            <main id="app-view" tabindex="-1" aria-live="polite">
+                <p role="status">Cargando vista… Si no aparece, abre Kairo desde un servidor HTTP local.</p>
+            </main>
         </div>
-    </main>
+    </div>
 
-    <nav class="carousel-controls" aria-label="Navegación de módulos">
-        <button id="previousModule" class="arrow-button" type="button" aria-label="Módulo anterior">
-            <span aria-hidden="true">←</span>
-        </button>
-        <div id="moduleDots" class="module-dots">
-            <button type="button" class="module-dot" aria-label="Ir a Notas y Conocimiento" aria-pressed="true" data-slide="0"></button>
-            <button type="button" class="module-dot" aria-label="Ir a Budget y Finanzas" aria-pressed="false" data-slide="1"></button>
-            <button type="button" class="module-dot" aria-label="Ir a Coderfy Docencia" aria-pressed="false" data-slide="2"></button>
-            <button type="button" class="module-dot" aria-label="Ir a Noticias y Correos" aria-pressed="false" data-slide="3"></button>
-            <button type="button" class="module-dot" aria-label="Ir a Aprendizaje Roadmap" aria-pressed="false" data-slide="4"></button>
-            <button type="button" class="module-dot" aria-label="Ir a Trading ByBit y Oro" aria-pressed="false" data-slide="5"></button>
-        </div>
-        <span id="slideCounter" class="slide-counter" aria-live="polite">01 <span>/</span> 06</span>
-        <button id="nextModule" class="arrow-button" type="button" aria-label="Módulo siguiente">
-            <span aria-hidden="true">→</span>
-        </button>
-    </nav>
-
-    <script src="js/kairo.js"></script>
-    <script src="js/budget.js"></script>
+    <script type="module" src="js/app.js"></script>
 </body>
 </html>

@@ -1,20 +1,7 @@
-﻿<!DOCTYPE html>
-<html lang="es">
-
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Kairo | Budget &amp; Finanzas</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="../css/budget.css">
-</head>
-
-<body class="budget-page bg-slate-950 text-slate-200 min-h-screen p-6 font-sans">
-
-    <a href="../index.html"
-        class="mx-auto mb-4 block max-w-[1400px] text-sm font-semibold text-slate-400 transition-colors hover:text-cyan-400">
-        &larr; Volver a Kairo
-    </a>
+<section class="page-container budget-page" aria-labelledby="budgetPageTitle">
+    <header class="page-header">
+        <h2 id="budgetPageTitle">Budget y Finanzas</h2>
+    </header>
 
     <div id="budgetLayout" class="budget-layout max-w-[1400px] mx-auto grid grid-cols-1 xl:grid-cols-4 gap-6">
 
@@ -101,6 +88,8 @@
 
         <!-- Panel Derecho: Tablas -->
         <div id="budgetContent" class="xl:col-span-3 flex flex-col gap-6">
+            <p id="budgetError" class="rounded-lg border border-red-800 bg-red-950/50 px-4 py-3 text-sm text-red-200" role="alert" hidden></p>
+
             <!-- Resumen de pagos -->
             <section class="grid grid-cols-1 lg:grid-cols-2 gap-6" aria-label="Resumen de pagos">
                 <div class="bg-slate-900 border border-slate-800 border-t-4 border-t-red-500 rounded-xl p-6 shadow-xl">
@@ -259,7 +248,4 @@
 
         </div>
     </div>
-    <script src="../js/budget.js"></script>
-</body>
-
-</html>
+</section>

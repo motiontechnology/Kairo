@@ -1,0 +1,31 @@
+<section class="page-container" aria-labelledby="dashboardTitle">
+    <header class="page-header">
+        <h2 id="dashboardTitle">Dashboard</h2>
+        <p>Notas, conocimiento y actualizaciones en un solo lugar.</p>
+        <p class="text-sm text-slate-500">Hoy: <time id="dashboardDate"></time></p>
+    </header>
+
+    <div class="dashboard-panels">
+        <section class="dashboard-panel dashboard-knowledge" aria-labelledby="knowledgeTitle">
+            <header class="dashboard-panel-header">
+                <h3 id="knowledgeTitle">Notas y Conocimiento</h3>
+                <p>Ideas y material de referencia.</p>
+            </header>
+            <div class="feature-view feature-notes" role="img" aria-label="Espacio de notas y conocimiento"></div>
+        </section>
+
+        <section class="dashboard-panel dashboard-news" aria-labelledby="dashboardNewsTitle">
+            <header class="dashboard-panel-header">
+                <h3 id="dashboardNewsTitle">Noticias</h3>
+                <p>Actualizaciones de n8n y otras fuentes.</p>
+            </header>
+            <div class="dashboard-news-pending" role="status">
+                <span class="dashboard-news-indicator" aria-hidden="true"></span>
+                <div>
+                    <strong>Integración pendiente</strong>
+                    <p>La recepción y visualización de noticias se conectará más adelante.</p>
+                </div>
+            </div>
+        </section>
+    </div>
+</section>

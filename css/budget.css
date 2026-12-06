@@ -8,6 +8,143 @@ input[type="number"] {
     -moz-appearance: textfield;
 }
 
+.budget-layout {
+    transition: grid-template-columns 200ms ease;
+}
+
+#toggleLeftPanel svg {
+    transition: transform 200ms ease;
+}
+
+.budget-layout.is-panel-collapsed #budgetPanelContent {
+    display: none;
+}
+
+.budget-layout.is-panel-collapsed #toggleLeftPanel svg {
+    transform: rotate(180deg);
+}
+
+.budget-layout.is-panel-collapsed #transactionPanel .budget-panel-header {
+    margin-bottom: 0;
+    justify-content: center;
+}
+
+.budget-layout.is-panel-collapsed .budget-panel-header h2,
+.budget-layout.is-panel-collapsed .budget-panel-header h3 {
+    display: none;
+}
+
+.budget-panel-header {
+    flex-wrap: wrap;
+}
+
+.budget-panel-header h2,
+.budget-panel-header h3 {
+    min-width: 0;
+    flex: 1 1 10rem;
+}
+
+@media (max-width: 1279px) {
+    #budgetLayout {
+        grid-template-columns: 4.5rem minmax(0, 1fr);
+        align-items: start;
+    }
+
+    #transactionPanel {
+        position: sticky;
+        top: 6rem;
+        grid-column: 1;
+        width: 4.5rem;
+        padding: 0.75rem;
+        z-index: 2;
+    }
+
+    #budgetContent {
+        grid-column: 2;
+        min-width: 0;
+    }
+
+    #budgetLayout.is-panel-collapsed #budgetPanelContent,
+    #budgetLayout.is-panel-collapsed .budget-panel-header h2,
+    #budgetLayout.is-panel-collapsed .budget-panel-header h3,
+    #budgetLayout.is-panel-collapsed #panelToggleText {
+        display: none;
+    }
+
+    #budgetLayout.is-panel-collapsed .budget-panel-header {
+        justify-content: center;
+        margin-bottom: 0;
+    }
+
+    #budgetLayout.is-panel-collapsed #toggleLeftPanel {
+        width: 100%;
+    }
+
+    #budgetLayout:not(.is-panel-collapsed) #transactionPanel {
+        position: fixed;
+        top: 5.5rem;
+        bottom: 5rem;
+        left: 1rem;
+        z-index: 4;
+        display: flex;
+        width: min(21rem, calc(100vw - 2rem));
+        max-height: calc(100dvh - 10.5rem);
+        flex-direction: column;
+        overflow-y: auto;
+        padding: 1rem;
+        border-color: #334155;
+        background: #0f172a;
+        box-shadow: 0 20px 50px rgb(2 6 23 / 70%);
+        overscroll-behavior: contain;
+    }
+
+    #budgetLayout:not(.is-panel-collapsed) #budgetPanelContent {
+        overflow-y: auto;
+    }
+
+    #panelBackdrop:not([hidden]) {
+        position: fixed;
+        z-index: 3;
+        inset: 5rem 0 4.5rem;
+        display: block;
+        border: 0;
+        background: rgb(2 6 23 / 72%);
+        cursor: default;
+    }
+
+    .budget-page #panelBackdrop:not([hidden]) {
+        inset: 0;
+    }
+
+    .budget-page #transactionPanel {
+        top: 1rem;
+    }
+
+    .budget-page #budgetLayout:not(.is-panel-collapsed) #transactionPanel {
+        top: 1rem;
+        bottom: 1rem;
+        max-height: calc(100dvh - 2rem);
+    }
+}
+
+@media (min-width: 1280px) {
+    .budget-layout.is-panel-collapsed {
+        grid-template-columns: 4.5rem minmax(0, 1fr);
+    }
+
+    .budget-layout.is-panel-collapsed #transactionPanel {
+        padding: 0.75rem;
+    }
+
+    .budget-layout.is-panel-collapsed #budgetContent {
+        grid-column: span 1 / span 1;
+    }
+
+    .budget-layout.is-panel-collapsed #panelToggleText {
+        display: none;
+    }
+}
+
 ::-webkit-scrollbar {
     width: 6px;
     height: 6px;

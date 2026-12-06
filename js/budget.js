@@ -35,6 +35,91 @@ const formatoMoneda = new Intl.NumberFormat("es-MX", {
 // INICIALIZACIÓN
 // ============================================================================
 document.addEventListener("DOMContentLoaded", async () => {
+  const budgetLayout = document.getElementById("budgetLayout");
+  const transactionPanel = document.getElementById("transactionPanel");
+  const panelToggle = document.getElementById("toggleLeftPanel");
+  const panelToggleText = document.getElementById("panelToggleText");
+  const panelBackdrop = document.getElementById("panelBackdrop");
+  const responsivePanel = window.matchMedia("(max-width: 1279px)");
+
+  function setPanelExpanded(isExpanded, restoreFocus = false) {
+    const isDrawer = responsivePanel.matches;
+    panelToggle.setAttribute("aria-expanded", String(isExpanded));
+    panelToggle.setAttribute(
+      "aria-label",
+      isDrawer
+        ? isExpanded
+          ? "Cerrar panel de nueva transacción"
+          : "Abrir panel de nueva transacción"
+        : isExpanded
+          ? "Contraer panel de registro"
+          : "Expandir panel de registro",
+    );
+    panelToggleText.textContent = isDrawer
+      ? isExpanded
+        ? "Cerrar"
+        : "Abrir"
+      : isExpanded
+        ? "Contraer"
+        : "Expandir";
+    budgetLayout.classList.toggle("is-panel-collapsed", !isExpanded);
+    panelBackdrop.hidden = !isExpanded || !isDrawer;
+
+    if (isDrawer && isExpanded) {
+      transactionPanel.setAttribute("role", "dialog");
+      transactionPanel.setAttribute("aria-modal", "true");
+    } else {
+      transactionPanel.removeAttribute("role");
+      transactionPanel.removeAttribute("aria-modal");
+      if (restoreFocus) panelToggle.focus();
+    }
+  }
+
+  setPanelExpanded(!responsivePanel.matches);
+
+  panelToggle.addEventListener("click", () => {
+    const isExpanded = panelToggle.getAttribute("aria-expanded") === "true";
+    setPanelExpanded(!isExpanded);
+    if (!isExpanded && responsivePanel.matches) {
+      document.getElementById("nombre").focus();
+    }
+  });
+
+  panelBackdrop.addEventListener("click", () => setPanelExpanded(false, true));
+
+  document.addEventListener("keydown", (event) => {
+    const isDrawerOpen =
+      responsivePanel.matches &&
+      panelToggle.getAttribute("aria-expanded") === "true";
+
+    if (event.key === "Escape" && isDrawerOpen) {
+      setPanelExpanded(false, true);
+      return;
+    }
+
+    if (event.key === "Tab" && isDrawerOpen) {
+      const focusableElements = Array.from(
+        transactionPanel.querySelectorAll(
+          'button:not([disabled]), input:not([disabled]), select:not([disabled]), a[href]',
+        ),
+      );
+      const firstElement = focusableElements[0];
+      const lastElement = focusableElements[focusableElements.length - 1];
+
+      if (event.shiftKey && document.activeElement === firstElement) {
+        event.preventDefault();
+        lastElement.focus();
+      } else if (!event.shiftKey && document.activeElement === lastElement) {
+        event.preventDefault();
+        firstElement.focus();
+      }
+    }
+  });
+
+  responsivePanel.addEventListener("change", (event) => {
+    setPanelExpanded(!event.matches);
+  });
+
   cargarConceptosSelect();
   await sincronizarDesdeBD();
 });

@@ -19,8 +19,47 @@ const catalogoConceptosBD = [
   "Inversión / Cetes",
 ];
 
+// FLSmidth 2026 Payroll & Saving Fund Schedule
+const PAYROLL_CALENDAR_2026 = [
+  { date: "2026-01-14", label: "Nómina Q1 Ene", type: "payroll" },
+  { date: "2026-01-29", label: "Nómina Q2 Ene + Fondo Ahorro", type: "saving_fund" },
+  { date: "2026-02-13", label: "Nómina Q1 Feb", type: "payroll" },
+  { date: "2026-02-27", label: "Nómina Q2 Feb", type: "payroll" },
+  { date: "2026-03-13", label: "Nómina Q1 Mar", type: "payroll" },
+  { date: "2026-03-30", label: "Nómina Q2 Mar", type: "payroll" },
+  { date: "2026-04-14", label: "Nómina Q1 Abr", type: "payroll" },
+  { date: "2026-04-29", label: "Nómina Q2 Abr", type: "payroll" },
+  { date: "2026-05-14", label: "Nómina Q1 May", type: "payroll" },
+  { date: "2026-05-29", label: "Nómina Q2 May", type: "payroll" },
+  { date: "2026-06-12", label: "Nómina Q1 Jun", type: "payroll" },
+  { date: "2026-06-29", label: "Nómina Q2 Jun", type: "payroll" },
+  { date: "2026-07-14", label: "Nómina Q1 Jul", type: "payroll" },
+  { date: "2026-07-30", label: "Nómina Q2 Jul + Fondo Ahorro", type: "saving_fund" },
+  { date: "2026-08-14", label: "Nómina Q1 Ago", type: "payroll" },
+  { date: "2026-08-28", label: "Nómina Q2 Ago", type: "payroll" },
+  { date: "2026-09-14", label: "Nómina Q1 Sep", type: "payroll" },
+  { date: "2026-09-29", label: "Nómina Q2 Sep", type: "payroll" },
+  { date: "2026-10-14", label: "Nómina Q1 Oct", type: "payroll" },
+  { date: "2026-10-29", label: "Nómina Q2 Oct", type: "payroll" },
+  { date: "2026-11-13", label: "Nómina Q1 Nov", type: "payroll" },
+  { date: "2026-11-27", label: "Nómina Q2 Nov", type: "payroll" },
+  { date: "2026-12-11", label: "Nómina Q1 Dic", type: "payroll" },
+  { date: "2026-12-18", label: "Nómina Q2 Dic", type: "payroll" },
+];
+
+function getPayrollEventsForDate(isoDate) {
+  return PAYROLL_CALENDAR_2026.filter((item) => item.date === isoDate).map(
+    (item) => ({
+      title: item.label,
+      colorClass: item.type === "saving_fund" ? "dot-ahorro" : "dot-nomina",
+      badgeColor: item.type === "saving_fund" ? "#3b82f6" : "#10b981",
+    }),
+  );
+}
+
 let transacciones = [];
 let budgetRoot = null;
+let mesCalendario = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
 const formatoMoneda = new Intl.NumberFormat("es-MX", {
   style: "currency",
   currency: "MXN",
@@ -36,6 +75,7 @@ export function mount({ root }) {
   const statusSelect = view.querySelector("#estatus");
   const form = view.querySelector("#presupuestoForm");
   const budgetContent = view.querySelector("#budgetContent");
+  mesCalendario = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
 
   setupTransactionPanel(view, signal);
   cargarConceptosSelect(view);
@@ -64,6 +104,25 @@ export function mount({ root }) {
   budgetContent.addEventListener(
     "click",
     (event) => void manejarAccionTabla(event, view),
+    { signal },
+  );
+  view.querySelector("#calMesAnterior").addEventListener(
+    "click",
+    () => navegarCalendario(-1),
+    { signal },
+  );
+  view.querySelector("#calMesSiguiente").addEventListener(
+    "click",
+    () => navegarCalendario(1),
+    { signal },
+  );
+  view.querySelector("#calMesHoy").addEventListener(
+    "click",
+    () => {
+      const hoy = new Date();
+      mesCalendario = new Date(hoy.getFullYear(), hoy.getMonth(), 1);
+      renderizarCalendario();
+    },
     { signal },
   );
 
@@ -185,9 +244,8 @@ function cargarConceptosSelect(view) {
 }
 
 async function sincronizarDesdeBD(view = budgetRoot) {
-  const mesActual = new Date().toISOString().slice(0, 7); // Formato YYYY-MM
   try {
-    const data = await fetchBudgetData(mesActual);
+    const data = await fetchBudgetData();
     if (view !== budgetRoot || !view?.isConnected) return;
     if (!Array.isArray(data.transactions)) {
       throw new Error("La respuesta de Budget no contiene una lista de transacciones.");
@@ -561,10 +619,10 @@ function renderizarCalendario() {
   if (!grid || !titulo) return;
 
   const hoy = new Date();
-  const anio = hoy.getFullYear();
-  const mes = hoy.getMonth(); // 0 - 11
+  const anio = mesCalendario.getFullYear();
+  const mes = mesCalendario.getMonth(); // 0 - 11
 
-  const nombreMes = hoy.toLocaleDateString("es-MX", {
+  const nombreMes = new Date(anio, mes, 1).toLocaleDateString("es-MX", {
     month: "long",
     year: "numeric",
   });
@@ -586,12 +644,16 @@ function renderizarCalendario() {
   // Días del mes
   for (let dia = 1; dia <= diasEnMes; dia++) {
     const fechaISO = `${anio}-${String(mes + 1).padStart(2, "0")}-${String(dia).padStart(2, "0")}`;
-    const esHoy = dia === hoy.getDate();
+    const esHoy =
+      anio === hoy.getFullYear() &&
+      mes === hoy.getMonth() &&
+      dia === hoy.getDate();
 
     // Filtrar movimientos de este día
     const eventosDia = transacciones.filter(
       (t) => t.fecha_de_pago === fechaISO,
     );
+    const eventosNomina = getPayrollEventsForDate(fechaISO);
 
     const celda = document.createElement("div");
     celda.className = `min-h-[84px] p-2 rounded-lg border transition-colors flex flex-col justify-between ${
@@ -629,7 +691,32 @@ function renderizarCalendario() {
       })
       .join("");
 
-    celda.innerHTML = `${headerDia}<div class="space-y-1 overflow-y-auto max-h-[60px]">${listaEventos}</div>`;
+    const listaNomina = eventosNomina
+      .map((ev) => {
+        const colorClass =
+          ev.colorClass === "dot-ahorro"
+            ? "border-blue-800/70 bg-blue-950 text-blue-300"
+            : "border-emerald-800/70 bg-emerald-950 text-emerald-300";
+        return `
+          <div class="flex items-center gap-1.5 text-[10px] px-1.5 py-0.5 rounded border ${colorClass} truncate font-medium"
+              title="${ev.title}">
+            <span class="w-2 h-2 rounded-full shrink-0 ${ev.colorClass}" style="background-color: ${ev.badgeColor}"></span>
+            <span class="truncate">${ev.title}</span>
+          </div>
+        `;
+      })
+      .join("");
+
+    celda.innerHTML = `${headerDia}<div class="space-y-1 overflow-y-auto max-h-[60px]">${listaEventos}${listaNomina}</div>`;
     grid.appendChild(celda);
   }
+}
+
+function navegarCalendario(desplazamiento) {
+  mesCalendario = new Date(
+    mesCalendario.getFullYear(),
+    mesCalendario.getMonth() + desplazamiento,
+    1,
+  );
+  renderizarCalendario();
 }

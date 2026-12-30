@@ -12,6 +12,65 @@ input[type="number"] {
     transition: grid-template-columns 200ms ease;
 }
 
+.budget-sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+    position: sticky;
+    top: 1.5rem;
+    align-self: start;
+    grid-column: span 1 / span 1;
+}
+
+.budget-summary-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+}
+
+.budget-savings-control {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    color: #c4b5fd;
+    font-size: 0.75rem;
+}
+
+.budget-savings-control input {
+    width: 4.25rem;
+    min-width: 0;
+    border: 1px solid #6b21a8;
+    border-radius: 0.375rem;
+    background: #020617;
+    padding: 0.25rem 0.375rem;
+    color: #f5f3ff;
+    font: inherit;
+    font-variant-numeric: tabular-nums;
+}
+
+.budget-savings-control input:focus {
+    outline: 2px solid #a855f7;
+    outline-offset: 1px;
+}
+
+@media (min-width: 640px) {
+    .budget-summary-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (min-width: 1024px) {
+    .budget-summary-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+@media (min-width: 1536px) {
+    .budget-summary-grid {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+}
+
 #toggleLeftPanel svg {
     transition: transform 200ms ease;
 }
@@ -50,16 +109,27 @@ input[type="number"] {
         align-items: start;
     }
 
+    .budget-sidebar {
+        display: contents;
+    }
+
     #transactionPanel {
         position: sticky;
         top: 6rem;
         grid-column: 1;
+        grid-row: 1 / span 2;
         width: 4.5rem;
         padding: 0.75rem;
+        align-self: start;
         z-index: 2;
     }
 
     #budgetContent {
+        grid-column: 2;
+        min-width: 0;
+    }
+
+    #budgetSavingsSettings {
         grid-column: 2;
         min-width: 0;
     }
@@ -130,6 +200,10 @@ input[type="number"] {
 @media (min-width: 1280px) {
     .budget-layout.is-panel-collapsed {
         grid-template-columns: 4.5rem minmax(0, 1fr);
+    }
+
+    .budget-layout.is-panel-collapsed .budget-sidebar {
+        display: contents;
     }
 
     .budget-layout.is-panel-collapsed #transactionPanel {

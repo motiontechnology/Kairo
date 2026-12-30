@@ -10,6 +10,10 @@ let transactions = [];
 let recurringConcepts = [];
 let budgetRoot = null;
 let activePeriod = getCurrentPeriod();
+let savingsPctByPeriod = { Q1: 0, Q2: 0 };
+let savingsStorageError = "";
+
+const savingsStorageKey = "kairo_budget_savings_pct";
 
 const currencyFormatter = new Intl.NumberFormat("es-MX", {
   style: "currency",
@@ -20,6 +24,7 @@ export function calculateBiweeklySummary({
   period,
   recurringConcepts: concepts,
   transactions: movementList,
+  savingsPct = 0,
 }) {
   const fixedItems = concepts.filter(
     (item) =>
@@ -43,17 +48,22 @@ export function calculateBiweeklySummary({
     .reduce((total, item) => total + item.amount, 0);
   const committedExpenses = sumAmounts(fixedItems);
   const payrollIncome = sumAmounts(payrollItems);
+  const incomeTotal = payrollIncome + extraIncome;
+  const savingsAmount = incomeTotal * (clampPercentage(savingsPct) / 100);
+  const available =
+    incomeTotal - committedExpenses - variableExpenses - savingsAmount;
 
   return {
     fixedItems,
     periodTransactions,
     payrollIncome,
     extraIncome,
-    incomeTotal: payrollIncome + extraIncome,
+    incomeTotal,
     committedExpenses,
     variableExpenses,
-    availableBalance:
-      payrollIncome + extraIncome - committedExpenses - variableExpenses,
+    savingsAmount,
+    available,
+    availableBalance: available,
   };
 }
 
@@ -63,6 +73,16 @@ export function mount({ root }) {
 
   budgetRoot = view;
   activePeriod = getCurrentPeriod();
+  savingsStorageError = "";
+  try {
+    savingsPctByPeriod = loadSavingsPctByPeriod();
+  } catch (error) {
+    savingsPctByPeriod = { Q1: 0, Q2: 0 };
+    console.error("Could not load Budget savings percentages:", error);
+    savingsStorageError =
+      `No se pudo cargar el porcentaje de ahorro: ${error.message}`;
+    reportBudgetError(view, savingsStorageError);
+  }
 
   const controller = new AbortController();
   const { signal } = controller;
@@ -108,6 +128,18 @@ export function mount({ root }) {
       { signal },
     );
   });
+
+  const savingsInput = view.querySelector("#savingsPct");
+  savingsInput.addEventListener(
+    "input",
+    () => updateSavingsPercentage(savingsInput, view, false),
+    { signal },
+  );
+  savingsInput.addEventListener(
+    "change",
+    () => updateSavingsPercentage(savingsInput, view, true),
+    { signal },
+  );
 
   dateInput.addEventListener(
     "change",
@@ -258,7 +290,7 @@ async function synchronizeFromApi(view) {
     transactions = data.transactions.map(normalizeTransaction);
     recurringConcepts = concepts.map(normalizeRecurringConcept);
 
-    reportBudgetError(view, "");
+    reportBudgetError(view, savingsStorageError);
     renderDashboard();
   } catch (error) {
     if (view !== budgetRoot || !view.isConnected) return;
@@ -390,6 +422,7 @@ function renderDashboard() {
     period: activePeriod,
     recurringConcepts,
     transactions,
+    savingsPct: savingsPctByPeriod[activePeriod],
   });
 
   renderPeriodControls();
@@ -418,14 +451,91 @@ function renderPeriodControls() {
 }
 
 function renderSummary(summary) {
+  const savingsInput = budgetRoot.querySelector("#savingsPct");
+  const savingsPercentage = savingsPctByPeriod[activePeriod];
+
   budgetRoot.querySelector("#incomeTotal").textContent =
     currencyFormatter.format(summary.incomeTotal);
   budgetRoot.querySelector("#committedTotal").textContent =
     currencyFormatter.format(summary.committedExpenses);
   budgetRoot.querySelector("#variableTotal").textContent =
     currencyFormatter.format(summary.variableExpenses);
+  budgetRoot.querySelector("#savingsTotal").textContent =
+    currencyFormatter.format(summary.savingsAmount);
   budgetRoot.querySelector("#availableTotal").textContent =
-    currencyFormatter.format(summary.availableBalance);
+    currencyFormatter.format(summary.available);
+  budgetRoot.querySelector("#savingsPctDescription").textContent =
+    `${savingsPercentage}% de los ingresos`;
+  if (document.activeElement !== savingsInput) {
+    savingsInput.value = String(savingsPercentage);
+  }
+}
+
+function updateSavingsPercentage(input, view, normalizeInput) {
+  const percentage = clampPercentage(input.value);
+  savingsPctByPeriod[activePeriod] = percentage;
+
+  if (
+    normalizeInput ||
+    (input.value !== "" && Number(input.value) !== percentage)
+  ) {
+    input.value = String(percentage);
+  }
+
+  try {
+    localStorage.setItem(
+      savingsStorageKey,
+      JSON.stringify(savingsPctByPeriod),
+    );
+    if (savingsStorageError) {
+      if (
+        view.querySelector("#budgetError").textContent === savingsStorageError
+      ) {
+        reportBudgetError(view, "");
+      }
+      savingsStorageError = "";
+    }
+  } catch (error) {
+    console.error("Could not save Budget savings percentages:", error);
+    savingsStorageError =
+      `No se pudo guardar el porcentaje de ahorro: ${error.message}`;
+    reportBudgetError(view, savingsStorageError);
+  }
+
+  renderDashboard();
+}
+
+function loadSavingsPctByPeriod() {
+  const storedValue = localStorage.getItem(savingsStorageKey);
+  if (storedValue === null) return { Q1: 0, Q2: 0 };
+
+  const parsedValue = JSON.parse(storedValue);
+  if (
+    parsedValue === null ||
+    typeof parsedValue !== "object" ||
+    Array.isArray(parsedValue)
+  ) {
+    throw new Error("The saved savings percentages are not a valid object.");
+  }
+
+  return {
+    Q1: loadStoredPercentage(parsedValue.Q1),
+    Q2: loadStoredPercentage(parsedValue.Q2),
+  };
+}
+
+function loadStoredPercentage(value) {
+  if (value === undefined) return 0;
+  if (typeof value !== "number" || !Number.isFinite(value)) {
+    throw new Error("A saved savings percentage is not a valid number.");
+  }
+  return clampPercentage(value);
+}
+
+function clampPercentage(value) {
+  const percentage = Number(value);
+  if (!Number.isFinite(percentage)) return 0;
+  return Math.min(100, Math.max(0, percentage));
 }
 
 function renderFixedExpenses(summary) {
